@@ -1,0 +1,55 @@
+{
+  "organization": "Northbridge Prep Center",
+  "project_notice": "Concept project with demo data",
+  "last_updated": "2026-12-01",
+  "faqs": [
+    {
+      "id": "FAQ-01",
+      "category": "Programs",
+      "question": "What courses and grade levels do you offer?",
+      "answer": "We offer small-group tutoring for Grades 6 to 12 in Mathematics, English, Physics, Chemistry, and Biology, along with dedicated SAT and IELTS preparation batches."
+    },
+    {
+      "id": "FAQ-02",
+      "category": "Schedule",
+      "question": "What are your class days and timings?",
+      "answer": "Weekday batches run Sunday through Thursday from 4:00 PM to 8:00 PM. Weekend intensive batches run Friday and Saturday from 9:30 AM to 1:30 PM."
+    },
+    {
+      "id": "FAQ-03",
+      "category": "Class Format",
+      "question": "Do you offer online classes or only in-person sessions?",
+      "answer": "We offer both in-person classes at our campus and live interactive online classes via Zoom. Students can choose either format when enrolling."
+    },
+    {
+      "id": "FAQ-04",
+      "category": "Fees",
+      "question": "What is the monthly tuition fee and registration fee?",
+      "answer": "Monthly tuition is $95 per subject for Grades 6-10, $115 per subject for Grades 11-12, and $140 per month for SAT or IELTS prep. There is a one-time $25 registration fee for new students."
+    },
+    {
+      "id": "FAQ-05",
+      "category": "Payment & Refunds",
+      "question": "What payment methods do you accept and what is your refund policy?",
+      "answer": "We accept bank transfer, debit/credit cards, and mobile wallet payments by the 5th of each month. Tuition is refundable within the first 7 days of starting a batch, minus the $25 registration fee."
+    },
+    {
+      "id": "FAQ-06",
+      "category": "Trial Class",
+      "question": "Can a student attend a free demo class before enrolling?",
+      "answer": "Yes. Every new student can attend one free 45-minute trial session in their chosen subject before paying tuition."
+    },
+    {
+      "id": "FAQ-07",
+      "category": "Batch Size",
+      "question": "How many students are in each batch?",
+      "answer": "Each batch is capped at 12 students so instructors can give individual attention and review classwork during every session."
+    },
+    {
+      "id": "FAQ-08",
+      "category": "Admission",
+      "question": "Is there an admission test before joining?",
+      "answer": "There is no pass/fail entrance exam, but students complete a short 20-minute diagnostic check so we can place them in a batch that matches their current pace."
+    }
+  ]
+}
