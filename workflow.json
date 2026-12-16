@@ -1,0 +1,92 @@
+{
+  "name": "AI Student Inquiry Assistant (Demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "student-inquiry",
+        "responseMode": "responseNode",
+        "options": { "allowedOrigins": "*" }
+      },
+      "id": "node-webhook-1",
+      "name": "Inquiry Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "webhookId": "student-inquiry-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawBody = $input.first().json.body || $input.first().json || {};\nconst clean = (val) => typeof val === 'string' ? val.replace(/[<>]/g, '').trim() : '';\nconst name = clean(rawBody.name);\nconst contact = clean(rawBody.contact);\nconst question = clean(rawBody.question);\nlet isValid = true;\nlet errorMessage = '';\nif (!name || name.length < 2) { isValid = false; errorMessage = 'Please enter your name (at least 2 characters).'; }\nelse if (name.length > 80) { isValid = false; errorMessage = 'Name is too long (maximum 80 characters).'; }\nelse if (!contact || contact.length < 5) { isValid = false; errorMessage = 'Please provide a valid email or phone number.'; }\nelse if (contact.length > 100) { isValid = false; errorMessage = 'Contact info is too long (maximum 100 characters).'; }\nelse if (!question || question.length < 3) { isValid = false; errorMessage = 'Please type a question before submitting.'; }\nelse if (question.length > 500) { isValid = false; errorMessage = 'Your question is too long (maximum 500 characters).'; }\nreturn [{ json: { isValid, errorMessage, name, contact, question, timestamp: new Date().toISOString() } }];"
+      },
+      "id": "node-validate-2",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cond-valid",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-if-3",
+      "name": "Is Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.errorMessage }) }}",
+        "options": { "responseCode": 400 }
+      },
+      "id": "node-resp-400",
+      "name": "Respond Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [860, 480]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "data/faq.json"
+      },
+      "id": "node-read-faq-4",
+      "name": "Read FAQ File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [860, 220]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "id": "node-extract-faq-5",
+      "name": "Extract FAQ JSON",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [1080, 160]
+    }
+  ],
+  "connections": {
+    "Inquiry Webhook": { "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]] },
+    "Validate Input": { "main": [[{ "node": "Is Input Valid?", "type": "main", "index": 0 }]] },
+    "Is Input Valid?": { "main": [[{ "node": "Read FAQ File", "type": "main", "index": 0 }], [{ "node": "Respond Validation Error", "type": "main", "index": 0 }]] },
+    "Read FAQ File": { "main": [[{ "node": "Extract FAQ JSON", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
