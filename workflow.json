@@ -79,13 +79,66 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [1080, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Validate Input').first().json;\nconst rawFaq = $input.first().json;\nconst faqRoot = rawFaq.data ? rawFaq.data : rawFaq;\nconst faqs = Array.isArray(faqRoot.faqs) ? faqRoot.faqs : [];\nconst faqText = faqs.map((item) => `[${item.id}] (${item.category}) Q: ${item.question} | A: ${item.answer}`).join('\\n');\nconst systemPrompt = ['You are the student inquiry assistant for Northbridge Prep Center (a fictional demo coaching center).','Answer the student question using ONLY the FAQ list below.','Do NOT guess, invent, or assume any prices, timings, policies, or details not explicitly written in the FAQ.','If the FAQ does not directly answer the question, set \"found\" to false.','Return ONLY a valid JSON object with exactly these keys:','{\"found\": boolean, \"matched_faq_id\": string or null, \"answer\": string}','Keep answers polite, concise (2-3 sentences), and accurate.'].join(' ');\nconst userPrompt = `FAQ DATA:\\n${faqText}\\n\\nSTUDENT QUESTION:\\n${inputData.question}`;\nreturn [{ json: { requestBody: { model: 'openai/gpt-oss-120b', temperature: 0.1, max_tokens: 1000, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }] } } }];"
+      },
+      "id": "node-prompt-6",
+      "name": "Build Groq Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1300, 160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.requestBody) }}",
+        "options": { "timeout": 15000 }
+      },
+      "id": "node-groq-7",
+      "name": "Call Groq AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1520, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $('Validate Input').first().json;\nconst aiRaw = $input.first().json;\nconst fallbackReply = 'Thank you for reaching out. I do not have exact information on that in our FAQ, so a staff member from Northbridge Prep Center will follow up with you shortly.';\nlet parsed = { found: false, answer: fallbackReply };\ntry {\n  const content = aiRaw?.choices?.[0]?.message?.content || '';\n  const cleaned = content.replace(/```json|```/g, '').trim();\n  const obj = JSON.parse(cleaned);\n  if (obj && typeof obj.found === 'boolean' && typeof obj.answer === 'string' && obj.answer.trim().length > 0) { parsed = obj; }\n} catch (err) { parsed = { found: false, answer: fallbackReply }; }\nconst finalAnswer = parsed.found ? parsed.answer.trim() : fallbackReply;\nconst status = parsed.found ? 'Answered' : 'Needs follow-up';\nreturn [{ json: { timestamp: inputData.timestamp, name: inputData.name, contact: inputData.contact, question: inputData.question, answer: finalAnswer, status } }];"
+      },
+      "id": "node-parse-8",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1740, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, answer: $('Parse AI Response').first().json.answer, status: $('Parse AI Response').first().json.status, timestamp: $('Parse AI Response').first().json.timestamp }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "node-resp-200",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2180, 60]
     }
   ],
   "connections": {
     "Inquiry Webhook": { "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]] },
     "Validate Input": { "main": [[{ "node": "Is Input Valid?", "type": "main", "index": 0 }]] },
     "Is Input Valid?": { "main": [[{ "node": "Read FAQ File", "type": "main", "index": 0 }], [{ "node": "Respond Validation Error", "type": "main", "index": 0 }]] },
-    "Read FAQ File": { "main": [[{ "node": "Extract FAQ JSON", "type": "main", "index": 0 }]] }
+    "Read FAQ File": { "main": [[{ "node": "Extract FAQ JSON", "type": "main", "index": 0 }]] },
+    "Extract FAQ JSON": { "main": [[{ "node": "Build Groq Prompt", "type": "main", "index": 0 }]] },
+    "Build Groq Prompt": { "main": [[{ "node": "Call Groq AI", "type": "main", "index": 0 }]] },
+    "Call Groq AI": { "main": [[{ "node": "Parse AI Response", "type": "main", "index": 0 }]] },
+    "Parse AI Response": { "main": [[{ "node": "Respond Success", "type": "main", "index": 0 }]] }
   },
   "active": false,
   "settings": { "executionOrder": "v1" }
