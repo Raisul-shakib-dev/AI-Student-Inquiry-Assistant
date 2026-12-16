@@ -67,7 +67,8 @@
       "name": "Read FAQ File",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
-      "position": [860, 220]
+      "position": [860, 220],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -105,7 +106,8 @@
       "name": "Call Groq AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1520, 160]
+      "position": [1520, 160],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -119,6 +121,31 @@
     },
     {
       "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "REPLACE_WITH_YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Inquiries", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.timestamp }}",
+            "Name": "={{ $json.name }}",
+            "Contact": "={{ $json.contact }}",
+            "Question": "={{ $json.question }}",
+            "Answer": "={{ $json.answer }}",
+            "Status": "={{ $json.status }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-sheets-9",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1960, 120],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({ ok: true, answer: $('Parse AI Response').first().json.answer, status: $('Parse AI Response').first().json.status, timestamp: $('Parse AI Response').first().json.timestamp }) }}",
         "options": { "responseCode": 200 }
@@ -128,17 +155,30 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [2180, 60]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Sorry, our inquiry system is temporarily unavailable. Please try again shortly or email admissions@northbridgeprep.example.' }) }}",
+        "options": { "responseCode": 502 }
+      },
+      "id": "node-resp-502",
+      "name": "Respond System Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2180, 300]
     }
   ],
   "connections": {
     "Inquiry Webhook": { "main": [[{ "node": "Validate Input", "type": "main", "index": 0 }]] },
     "Validate Input": { "main": [[{ "node": "Is Input Valid?", "type": "main", "index": 0 }]] },
     "Is Input Valid?": { "main": [[{ "node": "Read FAQ File", "type": "main", "index": 0 }], [{ "node": "Respond Validation Error", "type": "main", "index": 0 }]] },
-    "Read FAQ File": { "main": [[{ "node": "Extract FAQ JSON", "type": "main", "index": 0 }]] },
+    "Read FAQ File": { "main": [[{ "node": "Extract FAQ JSON", "type": "main", "index": 0 }], [{ "node": "Respond System Error", "type": "main", "index": 0 }]] },
     "Extract FAQ JSON": { "main": [[{ "node": "Build Groq Prompt", "type": "main", "index": 0 }]] },
     "Build Groq Prompt": { "main": [[{ "node": "Call Groq AI", "type": "main", "index": 0 }]] },
-    "Call Groq AI": { "main": [[{ "node": "Parse AI Response", "type": "main", "index": 0 }]] },
-    "Parse AI Response": { "main": [[{ "node": "Respond Success", "type": "main", "index": 0 }]] }
+    "Call Groq AI": { "main": [[{ "node": "Parse AI Response", "type": "main", "index": 0 }], [{ "node": "Respond System Error", "type": "main", "index": 0 }]] },
+    "Parse AI Response": { "main": [[{ "node": "Save to Google Sheets", "type": "main", "index": 0 }]] },
+    "Save to Google Sheets": { "main": [[{ "node": "Respond Success", "type": "main", "index": 0 }], [{ "node": "Respond System Error", "type": "main", "index": 0 }]] }
   },
   "active": false,
   "settings": { "executionOrder": "v1" }
